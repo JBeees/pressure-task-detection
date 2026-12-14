@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MR60BHA2 live IBI</title>
+<style>
+:root{--bg:#eef1f0;--surf:#fff;--ink:#16212b;--mute:#5d6b76;--line:#d3dad7;--trace:#0b7a6a;--peak:#c2410c;--btn:#16212b;--btnt:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181d;--surf:#1a2229;--ink:#e6ecef;--mute:#8b9aa5;--line:#2d3841;--trace:#3dd0b8;--peak:#fb923c;--btn:#e6ecef;--btnt:#12181d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px;max-width:980px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--btn);color:var(--btnt);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--trace);outline-offset:2px}
+#status{color:var(--mute);margin-left:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:16px}
+.stat{background:var(--surf);padding:10px 12px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;font-weight:600}
+.stat span{color:var(--mute);font-size:13px}
+.plot{background:var(--surf);border:1px solid var(--line);margin-bottom:12px;padding:8px 10px}
+.plot h2{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 4px}
+canvas{width:100%;height:190px;display:block}
+canvas.s{height:120px}
+.note{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<h1>MR60BHA2 live IBI</h1>
+<p class="sub">Baca data serial dari board, deteksi detak dari heart phase, tampilkan IBI secara live.</p>
+
+<div class="bar">
+  <button id="btnConn">Hubungkan</button>
+  <button id="btnRec" class="alt" disabled>Mulai rekam</button>
+  <button id="btnRaw" class="alt" disabled>Simpan log mentah</button>
+  <button id="btnIbi" class="alt" disabled>Simpan IBI (CSV)</button>
+  <span id="status">Belum terhubung</span>
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="sHr">–</b><span>HR dari peak (bpm)</span></div>
+  <div class="stat"><b id="sIbi">–</b><span>IBI terakhir (ms)</span></div>
+  <div class="stat"><b id="sRm">–</b><span>RMSSD 30 detak (ms)</span></div>
+  <div class="stat"><b id="sRh">–</b><span>HR dari radar (bpm)</span></div>
+  <div class="stat"><b id="sRb">–</b><span>Napas dari radar (/mnt)</span></div>
+  <div class="stat"><b id="sN">0</b><span>Detak valid</span></div>
+</div>
+
+<div class="plot"><h2>Heart phase terfilter (20 detik terakhir), titik = peak terdeteksi</h2><canvas id="cv"></canvas></div>
+<div class="plot"><h2>IBI per detak (ms)</h2><canvas id="ci" class="s"></canvas></div>
+<p class="note">Filter band-pass 0,8–2,5 Hz berjalan satu arah (kausal), jadi lebih kasar dari analisis offline. Gunakan untuk memantau kualitas sinyal. Port serial hanya bisa dipakai satu program: tutup Serial Monitor dan skrip Python dulu.</p>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FS = 10;               // heart phase keluar tiap 100 ms
+const WIN = 20;              // detik ditampilkan
+const REFRACT = 0.45;        // detik, jeda minimum antar peak
+
+// ---- filter band-pass kausal (2 HP + 2 LP biquad, Butterworth orde 4) ----
+class Biquad {
+  constructor(type, f, q) {
+    const w = 2 * Math.PI * f / FS, c = Math.cos(w), a = Math.sin(w) / (2 * q);
+    let b0, b1, b2;
+    if (type === "lp") { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
+    else { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; }
+    const a0 = 1 + a;
+    this.k = [b0 / a0, b1 / a0, b2 / a0, -2 * c / a0, (1 - a) / a0];
+    this.x1 = this.x2 = this.y1 = this.y2 = 0;
+  }
+  run(x) {
+    const [b0, b1, b2, a1, a2] = this.k;
+    const y = b0 * x + b1 * this.x1 + b2 * this.x2 - a1 * this.y1 - a2 * this.y2;
+    this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y;
+    return y;
+  }
+}
+const makeChain = () => [new Biquad("hp", 0.8, 0.5412), new Biquad("hp", 0.8, 1.3066),
+                         new Biquad("lp", 2.5, 0.5412), new Biquad("lp", 2.5, 1.3066)];
+let chain = makeChain();
+
+// ---- state ----
+let T = [], F = [], peaks = [], ibis = [];   // ibis: {t, v}
+let t0 = null, nSamp = 0;
+let rec = false, recRaw = [], recIbi = [];
+let radarHr = 0, radarBr = 0;
+
+function reset() {
+  chain = makeChain(); T = []; F = []; peaks = []; ibis = []; t0 = null; nSamp = 0;
+  ["sHr", "sIbi", "sRm", "sRh", "sRb"].forEach(i => $(i).textContent = "–");
+  $("sN").textContent = "0";
+}
+
+function onPhase(tms, heart) {
+  if (t0 === null) t0 = tms;
+  const t = (tms - t0) / 1000;
+  let y = heart;
+  for (const s of chain) y = s.run(y);
+  T.push(t); F.push(y); nSamp++;
+  if (T.length > FS * 60) { T.shift(); F.shift(); }
+  const n = F.length;
+  if (nSamp < 6 * FS || n < 3) return;            // tunggu filter stabil
+  const a = F[n - 3], b = F[n - 2], c = F[n - 1];
+  const recent = F.slice(-100);
+  const sd = Math.sqrt(recent.reduce((s, v) => s + v * v, 0) / recent.length);
+  if (b > a && b >= c && b > 0.3 * sd) {
+    const den = a - 2 * b + c;
+    const off = den !== 0 ? 0.5 * (a - c) / den : 0;
+    const tp = T[n - 2] + off / FS;
+    const last = peaks.length ? peaks[peaks.length - 1] : -1e9;
+    if (tp - last >= REFRACT) {
+      if (peaks.length) {
+        const ibi = (tp - last) * 1000;
+        if (ibi >= 400 && ibi <= 1500) {
+          ibis.push({ t: tp, v: ibi });
+          if (rec) recIbi.push(`${tp.toFixed(3)},${ibi.toFixed(1)}`);
+        }
+      }
+      peaks.push(tp);
+      if (peaks.length > 200) peaks.shift();
+      if (ibis.length > 200) ibis.shift();
+      updateStats();
+    }
+  }
+}
+
+function updateStats() {
+  const k = ibis.length;
+  if (!k) return;
+  const last10 = ibis.slice(-10).map(o => o.v);
+  const mean = last10.reduce((s, v) => s + v, 0) / last10.length;
+  $("sHr").textContent = (60000 / mean).toFixed(0);
+  $("sIbi").textContent = ibis[k - 1].v.toFixed(0);
+  $("sN").textContent = k;
+  const l30 = ibis.slice(-30).map(o => o.v);
+  if (l30.length >= 5) {
+    let s = 0;
+    for (let i = 1; i < l30.length; i++) s += (l30[i] - l30[i - 1]) ** 2;
+    $("sRm").textContent = Math.sqrt(s / (l30.length - 1)).toFixed(0);
+  }
+}
+
+// ---- gambar ----
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setup(cv) {
+  const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * r; cv.height = h * r;
+  const g = cv.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+function drawWave() {
+  const [g, w, h] = setup($("cv"));
+  if (T.length < 2) return;
+  const tEnd = T[T.length - 1], tS = tEnd - WIN;
+  const idx = []; for (let i = 0; i < T.length; i++) if (T[i] >= tS) idx.push(i);
+  let m = 1e-6; for (const i of idx) m = Math.max(m, Math.abs(F[i]));
+  const X = t => (t - tS) / WIN * w, Y = v => h / 2 - v / m * (h / 2 - 8);
+  g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+  g.strokeStyle = css("--trace"); g.lineWidth = 1.6; g.beginPath();
+  idx.forEach((i, j) => j ? g.lineTo(X(T[i]), Y(F[i])) : g.moveTo(X(T[i]), Y(F[i])));
+  g.stroke();
+  g.fillStyle = css("--peak");
+  for (const p of peaks) {
+    if (p < tS) continue;
+    let best = idx[0], d = 1e9;
+    for (const i of idx) { const dd = Math.abs(T[i] - p); if (dd < d) { d = dd; best = i; } }
+    g.beginPath(); g.arc(X(p), Y(F[best]), 4, 0, 7); g.fill();
+  }
+}
+function drawIbi() {
+  const [g, w, h] = setup($("ci"));
+  const d = ibis.slice(-40);
+  if (d.length < 2) return;
+  const lo = 400, hi = 1300, X = i => 8 + i / (d.length - 1) * (w - 16), Y = v => h - 8 - (v - lo) / (hi - lo) * (h - 16);
+  g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(0, Y(800)); g.lineTo(w, Y(800)); g.stroke();
+  g.strokeStyle = css("--peak"); g.lineWidth = 1.6; g.beginPath();
+  d.forEach((o, i) => i ? g.lineTo(X(i), Y(o.v)) : g.moveTo(X(i), Y(o.v))); g.stroke();
+}
+(function loop() { drawWave(); drawIbi(); requestAnimationFrame(loop); })();
+
+// ---- serial ----
+let port = null, reader = null, closing = false;
+
+function handleLine(line) {
+  const f = line.trim().split(",");
+  if (f.length < 3) return;
+  if (rec) recRaw.push(line.trim());
+  const tms = Number(f[1]);
+  if (!Number.isFinite(tms)) return;
+  if (f[0] === "P" && f.length === 5) {
+    const h = Number(f[4]); if (Number.isFinite(h)) onPhase(tms, h);
+  } else if (f[0] === "H") {
+    radarHr = Number(f[2]); $("sRh").textContent = radarHr > 0 ? radarHr.toFixed(0) : "0";
+  } else if (f[0] === "B") {
+    radarBr = Number(f[2]); $("sRb").textContent = radarBr > 0 ? radarBr.toFixed(0) : "0";
+  }
+}
+
+async function connect() {
+  if (!("serial" in navigator)) { $("status").textContent = "Browser tidak mendukung Web Serial. Pakai Chrome, Edge, atau Brave."; return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) { $("status").textContent = "Gagal membuka port: " + e.message; return; }
+  reset(); closing = false;
+  $("btnConn").textContent = "Putuskan"; $("btnRec").disabled = false;
+  $("status").textContent = "Terhubung, menunggu data";
+  const dec = new TextDecoder(); let buf = "";
+  reader = port.readable.getReader();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split("\n"); buf = parts.pop();
+      for (const p of parts) handleLine(p);
+      $("status").textContent = "Menerima data" + (rec ? " | merekam " + recRaw.length + " baris" : "");
+    }
+  } catch (e) { if (!closing) $("status").textContent = "Koneksi terputus: " + e.message; }
+  finally { reader.releaseLock(); await port.close().catch(() => {}); port = null;
+    $("btnConn").textContent = "Hubungkan"; $("btnRec").disabled = true;
+    if (rec) toggleRec(); if (closing) $("status").textContent = "Terputus"; }
+}
+
+async function disconnect() { closing = true; try { await reader.cancel(); } catch (e) {} }
+
+function toggleRec() {
+  rec = !rec;
+  if (rec) { recRaw = []; recIbi = []; $("btnRaw").disabled = $("btnIbi").disabled = true; }
+  else { $("btnRaw").disabled = !recRaw.length; $("btnIbi").disabled = !recIbi.length; }
+  $("btnRec").textContent = rec ? "Berhenti rekam" : "Mulai rekam";
+}
+function save(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+
+$("btnConn").onclick = () => port ? disconnect() : connect();
+$("btnRec").onclick = toggleRec;
+$("btnRaw").onclick = () => save(`mr60_log_${stamp()}.txt`, recRaw.join("\n") + "\n");
+$("btnIbi").onclick = () => save(`mr60_ibi_${stamp()}.csv`, "t_detik,ibi_ms\n" + recIbi.join("\n") + "\n");
+</script>
+</body>
+</html>

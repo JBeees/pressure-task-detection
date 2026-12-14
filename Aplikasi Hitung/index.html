@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kuis Hitung</title>
+<style>
+:root{--bg:#f2f5f0;--card:#fff;--ink:#1d2a24;--mute:#6b7a72;--ok:#1f8a4c;--no:#c43d3d;--accent:#2a5bd7;--line:#c9d3cc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1e2723;--ink:#e8efe9;--mute:#93a39a;--ok:#4cc17f;--no:#ef7b7b;--accent:#7aa2ff;--line:#36443d;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0)}
+main{width:100%;max-width:380px;background:var(--card);border-radius:20px;padding:28px 24px;box-shadow:0 2px 24px rgba(0,0,0,.08)}
+.layar{display:none}.layar.aktif{display:block}
+h1{font-size:30px;margin:0 0 8px;text-align:center}
+p.sub{color:var(--mute);text-align:center;margin:0 0 24px}
+label{display:block;margin-bottom:8px;color:var(--mute);font-size:15px}
+input{width:100%;font-size:20px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+input:focus{outline:3px solid var(--accent);border-color:var(--accent)}
+.btn{width:100%;margin-top:14px;font-size:18px;font-weight:600;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer}
+.btn.sek{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible,.opsi button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn small{display:block;font-weight:400;font-size:14px;opacity:.85;margin-top:2px}
+.err{min-height:22px;margin-top:10px;color:var(--no);font-size:15px;text-align:center}
+.skor{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:15px}
+.skor .btn{width:auto;margin:0;padding:6px 14px;font-size:15px}
+.soal{font-size:52px;font-weight:700;text-align:center;margin:26px 0 20px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.opsi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opsi button{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;text-align:left;font-variant-numeric:tabular-nums}
+.opsi button b{color:var(--accent);font-size:16px;min-width:18px}
+.opsi button.benar{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.opsi button.salah{border-color:var(--no);background:color-mix(in srgb,var(--no) 18%,transparent)}
+.opsi button:disabled{cursor:default}
+.fb{min-height:28px;margin-top:16px;text-align:center;font-size:18px;font-weight:600}
+.ok{color:var(--ok)}.no{color:var(--no)}
+#next{visibility:hidden;margin-top:6px}#next.show{visibility:visible}
+.modal{border:0;border-radius:16px;padding:26px 24px;background:var(--card);color:var(--ink);width:calc(100% - 48px);max-width:320px;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.35)}
+.modal::backdrop{background:rgba(0,0,0,.55)}
+.modal h2{margin:0 0 8px;font-size:26px;color:var(--no)}
+.modal p{margin:0 0 6px;color:var(--mute)}
+.hasil{text-align:center;font-size:44px;font-weight:700;margin:10px 0 4px}
+.baris{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.stat2{display:flex;justify-content:space-between;color:var(--mute);font-size:15px;margin-top:8px}
+#timer{font-variant-numeric:tabular-nums;color:var(--ink)}
+#timer.habis{color:var(--no)}
+</style>
+</head>
+<body>
+<main>
+  <section class="layar aktif" id="l-start">
+    <h1>Kuis Hitung</h1>
+    <p class="sub">Soal tambah, kurang, kali, bagi. Tanpa batas.</p>
+    <button class="btn" id="b-start">Start</button>
+    <button class="btn sek" id="b-sim">Simulasi (cek radar)</button>
+  </section>
+
+  <section class="layar" id="l-nama">
+    <h1>Siapa namamu?</h1>
+    <p class="sub">Progresmu disimpan atas nama ini.</p>
+    <label for="username">Username</label>
+    <input id="username" maxlength="32" autocomplete="off" placeholder="contoh: budi_01">
+    <div class="err" id="err-nama"></div>
+    <button class="btn" id="b-mulai">Mulai kuis</button>
+  </section>
+
+  <section class="layar" id="l-info">
+    <h1 id="i-judul"></h1>
+    <p class="sub" id="i-desc"></p>
+    <div class="err" id="err-tipe"></div>
+    <button class="btn" id="b-info">Mulai</button>
+  </section>
+
+  <section class="layar" id="l-kuis">
+    <div class="skor">
+      <span>Benar: <b id="benar">0</b> / <b id="total">0</b> · Streak: <b id="streak">0</b> (terbaik: <b id="best">0</b>)</span>
+      <button class="btn sek" id="b-end">End</button>
+    </div>
+    <div class="stat2"><span id="fase"></span><b id="timer"></b></div>
+    <div class="soal" id="soal">…</div>
+    <div class="opsi" id="opsi" role="group" aria-label="Pilihan jawaban"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <button class="btn" id="next">Soal berikutnya</button>
+  </section>
+
+  <section class="layar" id="l-akhir">
+    <h1>Ringkasan Tes</h1>
+    <p class="sub" id="akhir-nama"></p>
+    <div class="hasil" id="akhir-skor"></div>
+    <p class="sub" id="akhir-persen"></p>
+    <div id="akhir-tabel"></div>
+    <button class="btn" id="b-ulang">Kembali ke awal</button>
+  </section>
+</main>
+<dialog class="modal" id="modal" aria-labelledby="m-judul">
+  <h2 id="m-judul">Jawaban salah</h2>
+  <p>Tutup jendela ini lalu coba lagi.</p>
+  <button class="btn" id="m-ok">Tutup</button>
+</dialog>
+<script>
+const API=''; // kosong = server yang sama. Kalau dibungkus APK, isi mis. 'http://192.168.1.5:8000'
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const JUMLAH_OPSI=10;
+const HURUF='ABCDEFGHIJ'.split('');
+const URUTAN=['kurang13','campur','kurang17'];
+const NAMA={campur:'Campuran (+ − × ÷)',kurang13:'Kurang 13 berantai',kurang17:'Kurang 17 berantai'};
+const SIM_URL=new URLSearchParams(location.search).has('sim'); // /?sim = tombol Start jadi simulasi
+const DUR_NORMAL=180,DUR_SIM=20,PEMANASAN=3;
+let SIM=SIM_URL,DURASI=SIM?DUR_SIM:DUR_NORMAL;
+function setSim(v){SIM=v;DURASI=v?DUR_SIM:DUR_NORMAL}
+const durTxt=()=>DURASI>=60?`${DURASI/60} menit`:`${DURASI} detik`;
+const OTOMATIS=['kurang17']; // tes yang langsung jalan tanpa menekan tombol mulai
+let user='',sesi='',mode='campur',cur=0,soal,pilihan,benar=0,total=0,streak=0,best=0,terjawab=false;
+let idx=0,pw=0,pemanasan=true,selesai=0,sisa=DURASI,tmr=null,hasil=[],tahap='pra',antre=Promise.resolve(),ac;
+
+function tampil(id){document.querySelectorAll('.layar').forEach(l=>l.classList.toggle('aktif',l.id===id))}
+async function kirim(path,body){
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!r.ok)throw new Error(j.error||'Gagal menghubungi server.');
+  return j;
+}
+
+const sfxSalah=new Audio(API+'/salah');
+sfxSalah.preload='auto';
+function beep(){
+  try{
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type='sawtooth';o.frequency.value=150;
+    g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.45);
+  }catch(e){}
+}
+function buzzer(){
+  try{
+    sfxSalah.currentTime=0;
+    sfxSalah.play().catch(beep);
+  }catch(e){beep()}
+}
+
+function buatSoal(){
+  if(mode==='kurang13'||mode==='kurang17'){
+    const d=mode==='kurang13'?13:17;
+    return{t:`${cur} − ${d}`,j:cur-d,d};
+  }
+  const op=['+','-','×','÷'][rnd(0,3)];
+  let a,b;
+  if(op==='+'){a=rnd(1,99);b=rnd(1,99);return{t:`${a} + ${b}`,j:a+b,op:'+',a,b}}
+  if(op==='-'){a=rnd(1,99);b=rnd(1,99);return{t:`${a} − ${b}`,j:a-b,op:'-',a,b}}
+  if(op==='×'){a=rnd(2,12);b=rnd(2,12);return{t:`${a} × ${b}`,j:a*b,op:'×',a,b}}
+  b=rnd(2,12);const h=rnd(2,12);return{t:`${b*h} ÷ ${b}`,j:h,op:'÷',a:b*h,b}
+}
+function acak(arr){for(let i=arr.length-1;i>0;i--){const k=rnd(0,i);[arr[i],arr[k]]=[arr[k],arr[i]]}return arr}
+// Pilihan salah meniru kesalahan hitung yang wajar dan tersebar:
+// meleset 1-3, salah pinjam/simpan puluhan (+-9/10/11/20), kelipatan pengurang, salah operasi.
+function buatPilihan(sl){
+  const j=sl.j,pool=new Set();
+  const tambah=v=>{if(Number.isInteger(v)&&v!==j&&!(j>=0&&v<0))pool.add(v)};
+  [1,-1,2,-2,3,-3,9,-9,10,-10,11,-11,20,-20].forEach(x=>tambah(j+x));
+  if(sl.d){[sl.d,-sl.d,2*sl.d,-2*sl.d,sl.d-10,10-sl.d].forEach(x=>tambah(j+x))}
+  else if(sl.op==='×'){[-2,-1,1,2].forEach(x=>{tambah((sl.a+x)*sl.b);tambah(sl.a*(sl.b+x))});tambah(sl.a+sl.b)}
+  else if(sl.op==='÷'){tambah(sl.a);tambah(sl.b);tambah(sl.a-sl.b)}
+  else if(sl.op==='+'){tambah(Math.abs(sl.a-sl.b))}
+  else if(sl.op==='-'){tambah(-j);tambah(sl.a+sl.b)}
+  const out=[j,...acak([...pool]).slice(0,JUMLAH_OPSI-1)];
+  while(out.length<JUMLAH_OPSI){ // cadangan jika kandidat kurang
+    const v=j+rnd(1,25)*(Math.random()<.5?-1:1);
+    if(!out.includes(v)&&!(j>=0&&v<0))out.push(v);
+  }
+  return acak(out);
+}
+function baru(){
+  soal=buatSoal();pilihan=buatPilihan(soal);terjawab=false;
+  $('soal').textContent=soal.t;$('fb').textContent='';$('fb').className='fb';
+  $('next').classList.remove('show');
+  const box=$('opsi');box.innerHTML='';
+  pilihan.forEach((v,i)=>{
+    const btn=document.createElement('button');
+    btn.innerHTML=`<b>${HURUF[i]}</b><span>${v}</span>`;
+    btn.addEventListener('click',()=>pilih(i));
+    box.appendChild(btn);
+  });
+}
+function updSkor(){$('benar').textContent=benar;$('total').textContent=total;$('streak').textContent=streak;$('best').textContent=best}
+function updTimer(){
+  const m=Math.floor(sisa/60),s=sisa%60;
+  $('timer').textContent=`${m}:${String(s).padStart(2,'0')}`;
+  $('timer').classList.toggle('habis',sisa<=(SIM?5:30));
+}
+
+async function pilih(i){
+  if(terjawab)return;
+  if(!pemanasan&&sisa<=0)return;
+  const btns=$('opsi').children;
+  if(btns[i].disabled)return;
+  total++;
+  const iB=pilihan.indexOf(soal.j),ok=i===iB;
+  if(!ok)buzzer();
+  if(soal.d){
+    // berantai: salah = tidak ada kunci jawaban, ulang sampai benar
+    if(ok){
+      terjawab=true;benar++;streak++;best=Math.max(best,streak);cur=soal.j;
+      btns[i].classList.add('benar');
+      [...btns].forEach(b=>b.disabled=true);
+      $('fb').textContent='Benar!';$('fb').className='fb ok';
+      $('next').classList.add('show');$('next').focus();
+    }else{
+      streak=0;btns[i].classList.add('salah');btns[i].disabled=true;
+      $('fb').textContent='Salah. Coba lagi.';$('fb').className='fb no';
+      $('modal').showModal();$('m-ok').focus();
+    }
+  }else{
+    terjawab=true;
+    if(ok){benar++;streak++;best=Math.max(best,streak);$('fb').textContent='Benar!';$('fb').className='fb ok'}
+    else{streak=0;btns[i].classList.add('salah');$('fb').textContent=`Salah. Jawabannya ${HURUF[iB]} (${soal.j})`;$('fb').className='fb no'}
+    btns[iB].classList.add('benar');
+    [...btns].forEach(b=>b.disabled=true);
+    $('next').classList.add('show');$('next').focus();
+  }
+  if(terjawab&&pemanasan)selesai++;
+  updSkor();
+  if(!pemanasan){
+    const body={username:user,session:sesi,soal:soal.t,pilihan,dipilih:pilihan[i],jawaban:soal.j};
+    antre=antre.then(()=>kirim('/api/answer',body)).catch(()=>{$('fb').textContent+=' (progres gagal disimpan)'});
+  }
+}
+
+function tampilPemanasan(){
+  mode=URUTAN[pw];tahap='pra';
+  $('i-judul').textContent=`Pemanasan ${pw+1}/${URUTAN.length}: ${NAMA[mode]}`;
+  $('i-desc').textContent=`${PEMANASAN} soal latihan, tidak dihitung.`;
+  $('b-info').textContent='Mulai pemanasan';
+  $('err-tipe').textContent='';
+  tampil('l-info');
+}
+const REC='http://localhost:8001'; // '' = tanpa perekam
+async function recCall(path,body){
+  const r=await fetch(REC+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return r.json();
+}
+async function siapkanRekam(){
+  if(!REC||idx>0)return true;   // hanya sebelum tes berwaktu pertama
+  const d0=$('i-desc').textContent;
+  $('b-info').disabled=true;$('err-tipe').textContent='';
+  try{
+    await recCall('/start',{participant:user});
+    while(true){
+      const s=await recCall('/status');
+      if(s.state==='ready')return true;
+      if(s.state==='error'){$('err-tipe').textContent='Perekam gagal: '+s.msg;return false}
+      $('i-desc').textContent='Memeriksa perangkat… '+s.msg;
+      await new Promise(r=>setTimeout(r,1000));
+    }
+  }catch(e){
+    $('err-tipe').textContent='Perekam tidak terjangkau. Jalankan rec_stress.py dulu.';return false;
+  }finally{
+    $('b-info').disabled=false;$('i-desc').textContent=d0;
+  }
+}
+function stopRekam(){if(REC)recCall('/stop',{}).catch(()=>{})}
+const recMark=(kind,value)=>REC?recCall('/mark',{kind,value}).catch(()=>{}):Promise.resolve();
+function tampilInfo(){ // info sebelum tiap tes berwaktu
+  mode=URUTAN[idx];tahap='siap';
+  $('i-judul').textContent=`Tes ${idx+1}/${URUTAN.length}: ${NAMA[mode]}`;
+  $('i-desc').textContent=`Waktu ${durTxt()}.`;
+  $('b-info').textContent='Mulai tes';
+  $('err-tipe').textContent='';
+  if(OTOMATIS.includes(mode)){ // langsung mulai; kalau gagal, tampilkan layar info dengan tombol Mulai tes
+    mulaiTimed().then(ok=>{if(!ok)tampil('l-info')});
+    return;
+  }
+  tampil('l-info');
+}
+function infoSemua(){ // layar sebelum tes berwaktu pertama (setelah pemanasan, atau langsung di mode simulasi)
+  idx=0;mode=URUTAN[0];tahap='siap';
+  $('i-judul').textContent=SIM?'Simulasi: cek radar':'Semua pemanasan selesai';
+  $('i-desc').textContent=SIM
+    ?`Tanpa pemanasan. Perekam radar diperiksa dulu, lalu ${URUTAN.length} tes berturut-turut, masing-masing ${durTxt()}.`
+    :`Lanjut ke ${URUTAN.length} tes berturut-turut, masing-masing ${durTxt()}.`;
+  $('b-info').textContent='Start';
+  $('err-tipe').textContent='';
+  tampil('l-info');
+}
+function infoSiap(){ // dipanggil saat satu pemanasan selesai
+  if(pw+1<URUTAN.length){pw++;tampilPemanasan();return}
+  infoSemua();
+}
+function mulaiPemanasan(){
+  pemanasan=true;selesai=0;benar=total=streak=best=0;cur=rnd(10001,99999);
+  updSkor();$('fase').textContent=`Pemanasan (${NAMA[mode]})`;$('timer').textContent='';
+  tampil('l-kuis');baru();
+}
+async function mulaiTimed(){
+  $('err-tipe').textContent='';
+  try{const r=await kirim('/api/start',{username:user,mode});sesi=r.session}
+  catch(e){$('err-tipe').textContent=e.message==='Failed to fetch'?'Server tidak terjangkau. Jalankan server.py dulu.':e.message;return false}
+  pemanasan=false;benar=total=streak=best=0;cur=rnd(10001,99999);sisa=DURASI;
+  antre=Promise.resolve();
+  updSkor();$('fase').textContent=`${SIM?'Simulasi':'Tes'} (${NAMA[mode]})`;updTimer();
+  tampil('l-kuis');baru();
+  recMark('block_start',mode);
+  const akhir=Date.now()+DURASI*1000;
+  clearInterval(tmr);
+  tmr=setInterval(()=>{
+    sisa=Math.max(0,Math.ceil((akhir-Date.now())/1000));updTimer();
+    if(sisa<=0)selesaiTes();
+  },250);
+  return true;
+}
+async function selesaiTes(){
+  if(tmr===null)return;
+  clearInterval(tmr);tmr=null;
+  recMark('block_end',mode);
+  if($('modal').open)$('modal').close();
+  await antre;
+  let h={total,benar};
+  try{h=await kirim('/api/end',{username:user,session:sesi})}catch(e){}
+  hasil.push({mode,total:h.total,benar:h.benar});
+  idx++;
+  if(idx<URUTAN.length)tampilInfo();else ringkasan();
+}
+function ringkasan(){
+  stopRekam();
+  const tb=hasil.reduce((a,x)=>a+x.benar,0),tt=hasil.reduce((a,x)=>a+x.total,0);
+  $('akhir-nama').textContent=SIM?`${user} (simulasi)`:user;
+  $('akhir-skor').textContent=`${tb} / ${tt}`;
+  $('akhir-persen').textContent=tt?`${Math.round(tb/tt*100)}% benar`:'Belum ada soal yang dijawab.';
+  $('akhir-tabel').innerHTML=hasil.map(x=>`<div class="baris"><span>${NAMA[x.mode]}</span><b>${x.benar}/${x.total} (${x.total?Math.round(x.benar/x.total*100):0}%)</b></div>`).join('');
+  tampil('l-akhir');
+}
+
+$('m-ok').onclick=()=>$('modal').close();
+$('b-start').onclick=()=>{setSim(SIM_URL);tampil('l-nama');$('username').focus()};
+$('b-sim').onclick=()=>{setSim(true);tampil('l-nama');$('username').focus()};
+function mulai(){
+  const u=$('username').value.trim();$('err-nama').textContent='';
+  if(!/^[A-Za-z0-9_-]{1,32}$/.test(u)){$('err-nama').textContent='Pakai huruf, angka, _ atau - saja (maks 32).';return}
+  user=u;idx=0;pw=0;hasil=[];
+  if(SIM)infoSemua();else tampilPemanasan(); // simulasi: tanpa pemanasan
+}
+$('b-info').onclick=async()=>{if(tahap==='pra')mulaiPemanasan();else if(await siapkanRekam())mulaiTimed()};
+$('b-mulai').onclick=mulai;
+$('username').addEventListener('keydown',e=>{if(e.key==='Enter')mulai()});
+$('b-end').onclick=()=>{
+  if(pemanasan){if($('modal').open)$('modal').close();infoSiap()}
+  else selesaiTes();
+};
+$('b-ulang').onclick=()=>{$('username').value='';setSim(SIM_URL);tampil('l-start')};
+$('next').onclick=()=>{
+  if(pemanasan&&selesai>=PEMANASAN)infoSiap();else baru();
+};
+document.addEventListener('keydown',e=>{
+  if(!$('l-kuis').classList.contains('aktif')||$('modal').open)return;
+  const k=e.key.toUpperCase();
+  if(!terjawab&&HURUF.includes(k))pilih(HURUF.indexOf(k));
+});
+</script>
+</body>
+</html>
