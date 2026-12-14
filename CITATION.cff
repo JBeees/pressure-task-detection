@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "Jika memakai kode ini, mohon sitasi karya berikut."
+type: software
+title: "Implementasi Deteksi Real-Time Kondisi Tugas Bertekanan Berbasis Inter-Beat Interval dari Radar Gelombang Milimeter MR60BHA2"
+abstract: >-
+  Kode pendamping skripsi. Model logistic regression dilatih pada IBI EKG
+  dataset WESAD dengan validasi leave-one-subject-out, lalu diuji secara real
+  time pada IBI yang diekstraksi dari data mentah radar MR60BHA2. Hasil pada
+  radar bersifat eksploratif (lima subjek, tanpa sensor referensi).
+authors:
+  - given-names: "Muhammad Arif"
+    family-names: "Rifki"
+    affiliation: "Fakultas Ilmu Komputer, Universitas Brawijaya"
+keywords:
+  - inter-beat interval
+  - mmWave radar
+  - MR60BHA2
+  - stress detection
+  - WESAD
+# Isi setelah rilis dan lisensi ditentukan, lalu hapus tanda '#':
+# version: "1.0-skripsi"
+# date-released: "2027-01-01"
+# repository-code: "https://github.com/<akun>/<repositori>"
+# license: MIT
+references:
+  - type: data-set
+    title: "WESAD: Multimodal Dataset for Wearable Stress and Affect Detection"
+    authors:
+      - family-names: "Schmidt"
+        given-names: "Philip"
+      - family-names: "Reiss"
+        given-names: "Attila"
+      - family-names: "Duerichen"
+        given-names: "Robert"
+      - family-names: "Marberger"
+        given-names: "Claus"
+      - family-names: "Van Laerhoven"
+        given-names: "Kristof"
+    year: 2018
+    notes: "Dataset tidak didistribusikan ulang di repositori ini."
+  - type: software
+    title: "mr60bha2-internals"
+    authors:
+      - name: "Antti and contributors"
+    url: "https://github.com/akkauppi/mr60bha2-internals"
+    license: MIT
+    notes: "Sumber kode firmware dan alat patch baud; commit b4c42a8."

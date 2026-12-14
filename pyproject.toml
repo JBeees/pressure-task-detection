@@ -1,0 +1,18 @@
+[project]
+name = "radar-h10-study"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "bleak>=3.1.0",
+    "joblib>=1.6.0",
+    "matplotlib>=3.11.2",
+    "neurokit2>=0.3.0",
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+    "pyserial>=3.5",
+    "pywavelets>=1.9.0",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.17.1",
+    "shap>=0.51.0",
+    "xgboost>=3.2.0",
+]

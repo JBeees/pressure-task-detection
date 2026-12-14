@@ -1,0 +1,4 @@
+participant_id,consent,age_band,sex,bmi_band,notes
+P00,yes,,,,pilot (researcher)
+P01,no,,,,
+P02,yes,,,,
