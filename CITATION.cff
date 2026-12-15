@@ -21,7 +21,7 @@ keywords:
 # version: "1.0-skripsi"
 # date-released: "2027-01-01"
 # repository-code: "https://github.com/<akun>/<repositori>"
-# license: MIT
+license: MIT
 references:
   - type: data-set
     title: "WESAD: Multimodal Dataset for Wearable Stress and Affect Detection"

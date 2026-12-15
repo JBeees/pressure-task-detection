@@ -14,7 +14,7 @@ perekaman radar, sehingga hasil radar bersifat **eksploratif** (lima subjek, sat
 | Bagian | Berkas |
 |---|---|
 | Perekaman radar | `run_rec.py` (S2_baseline), `rec_stress.py` (S2_kuis), `rec_common.py`, `run_session.py`, `protocols.py`, `polar_ppg.py` |
-| Aplikasi kuis hitung | `server.py`, `index.html` |
+| Aplikasi kuis hitung | `Aplikasi Hitung/` (`server.py`, `index.html`, materi bacaan dan suara) |
 | Ekstraksi fitur dan uji real time | `analyze_radar.py`, `analyze_session.py`, `qc_radar.py`, `live_radar.py` |
 | Pelatihan WESAD | `wesad_hrv_loso.py` |
 | Paket hasil Bab 5 | `live_package.py`, `pembanding_ambang.py`, `xai_package.py`, `analisis_AFG.py` |
@@ -29,7 +29,7 @@ Skrip sengaja diletakkan datar di root karena saling meng-impor dan memuat `lib/
 | Naskah | Folder | Keterangan |
 |---|---|---|
 | R1–R5 | `P04`, `P06`, `P07`, `P08`, `P09` | diuji dengan rekaman yang dialirkan ulang |
-| R6 | `P11` | mode langsung (`--watch`) |
+| R6 | `[ISI: mis. P11]` | mode langsung (`--watch`) |
 | S2–S17 (tanpa S1, S12) | `WESAD/` | 15 subjek WESAD |
 
 Satu subjek memiliki dua sesi: `S2_baseline` (2 menit duduk diam, 20 menit membaca, 1 menit jeda)
@@ -43,8 +43,9 @@ dan `S2_kuis` (tiga tes hitung × 3 menit). Label: membaca = tanpa tekanan, tes 
 - Dataset [WESAD](https://archive.ics.uci.edu/dataset/465/wesad+wearable+stress+and+affect+detection) harus diunduh sendiri ke `WESAD/`.
 
 ```bash
-uv sync          # memasang dependensi dari pyproject.toml / uv.lock
+uv sync          # memasang dependensi dari pyproject.toml dan uv.lock
 ```
+Perintah di bawah dijalankan dengan `uv run` dari root repositori. Versi tepat paket tercatat di `uv.lock`.
 
 ## Alur reproduksi
 
@@ -58,10 +59,10 @@ bangun patch baud 115200 → 460800 dengan alat dari akkauppi.
 ```bash
 cp participants.example.csv participants.csv     # isi ID samaran dan consent = yes
 uv run run_rec.py --participant P04 --no-polar   # sesi S2_baseline
-uv run server.py                                 # aplikasi kuis (port 8000)
+uv run "Aplikasi Hitung/server.py"               # aplikasi kuis (port 8000)
 uv run rec_stress.py --no-polar                  # pengendali rekam S2_kuis (port 8001)
 ```
-Lalu buka aplikasi kuis (`index.html`) dan jalankan tiga tes hitung. Keluaran di `data/<ID>/`.
+Lalu buka aplikasi kuis (`Aplikasi Hitung/index.html`) dan jalankan tiga tes hitung. Keluaran di `data/<ID>/`.
 Polar Verity Sense hanya opsional sebagai pembanding dan tidak dipakai di skripsi (`--no-polar`).
 
 `live_radar.py` memprediksi tiap 30 detik dan memakai model dari langkah 3, jadi latih model lebih dulu.
@@ -155,10 +156,16 @@ format folder yang sama (`radar_raw.csv`, `events.csv`, `session_info.json`).
 - **Kode firmware** (`firmware/esp32/` dan alat patch baud) berasal dari
   [akkauppi/mr60bha2-internals](https://github.com/akkauppi/mr60bha2-internals) (lisensi MIT, commit `b4c42a8`).
   Lihat `THIRD_PARTY_NOTICES.md`. Firmware Seeed tidak disertakan.
-- **Kode di `lib/`** dan kerangka perekaman (`run_session.py`, `analyze_session.py`, `protocols.py`)
-  berasal dari `[ISI: lab/dosen pembimbing, dengan izin]`.
+- **Kode di `lib/`** dan kerangka perekaman (`run_session.py`, `analyze_session.py`, `protocols.py`,
+  `PROTOCOL.md`, `tests/`) berasal dari dosen pembimbing/laboratorium dan diunggah dengan izin pemiliknya.
+  Pemilik asal, proyek sumber, dan keterangan izin tercantum pada `THIRD_PARTY_NOTICES.md` bagian 3.
+  Metode pengolahan radar pada `lib/` dibekukan per 14 Oktober 2026; perubahan satu-satunya oleh penulis
+  dicatat di berkas yang sama.
+- **Materi aplikasi kuis** (`Keanekaragaman-Hayati.pdf`, `salah.mpeg`) dibuat oleh penulis.
 - **Dataset WESAD:** Schmidt dkk. (2018), *Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection*, ICMI.
-- Kode lainnya: `[ISI: jenis lisensi]`, lihat `LICENSE`.
+- **Kode tulisan penulis:** lisensi MIT, lihat `LICENSE`. Lisensi ini hanya berlaku untuk kode tulisan penulis.
+  Kode pihak ketiga (`lib/`, kerangka perekaman, `firmware/`) tunduk pada lisensi dan keterangan izin di
+  `THIRD_PARTY_NOTICES.md`.
 
 ## Sitasi
 
