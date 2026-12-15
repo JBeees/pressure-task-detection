@@ -10,7 +10,7 @@ perubahan yang dilakukan.
 - **Lisensi:** MIT
 - **Dipakai di:** `firmware/esp32/` (firmware jembatan XIAO ESP32-C6) dan alat patch baud radar
   (115200 → 460800) di `firmware/radar/`
-- **Perubahan oleh penulis skripsi:** `[ISI: mis. MMWAVE_BAUD diubah ke 460800; penambahan keluaran RW/CMD; atau "tidak ada"]`
+- **Perubahan oleh penulis skripsi:** `MMWAVE_BAUD diubah ke 460800; penambahan keluaran RW/CMD;`
 
 ```
 MIT License
@@ -49,11 +49,11 @@ Lisensi MIT hanya mencakup kode tulisan akkauppi, bukan firmware Seeed (lihat ba
 
 - **Berkas:** `lib/` (`hrv/`, `sigcorr/`, `studylib.py`, `platform_io.py`), `run_session.py`,
   `analyze_session.py`, `protocols.py`, `[ISI: berkas lain yang berasal dari dosen]`
-- **Pemilik / asal:** `[ISI: nama dosen atau lab, proyek asal (mis. HRV, signal-correlation)]`
-- **Dasar penyertaan:** `[ISI: izin tertulis, tanggal]`
-- **Lisensi:** `[ISI: lisensi asli bila ada; bila tidak ada, tulis "dibagikan dengan izin pemilik"]`
+- **Pemilik:** `Eko Sakti Pramukantoro, S.Kom., M.Kom., Ph.D.`
+- **Dasar penyertaan:** izin dosen pembimbing untuk mengunggah kode ini ke repositori publik, `diberikan melalui email pada 12 Desember 2026.`
+- **Lisensi:** `dibagikan dengan izin pemilik`
 - Metode pengolahan radar pada `lib/` dibekukan per 14 Oktober 2026 dan tidak disetel ulang untuk
-  penelitian ini. Dokumentasi sumber metodenya `[ISI: rujukan makalah atau kode asal]`.
+  penelitian ini.
 - Perubahan oleh penulis skripsi: `hr_band` bawah pada `radar_beats` di `lib/studylib.py` diubah dari
   0,8 Hz menjadi 1,0 Hz.
 
@@ -72,3 +72,15 @@ Periksa syarat penggunaan dataset pada halaman unduhannya sebelum memakai atau m
 Dependensi (mis. NumPy, SciPy, pandas, scikit-learn, XGBoost, NeuroKit2, SHAP, matplotlib, joblib, pyserial,
 bleak) dipasang dari PyPI dan **tidak disalin** ke repositori ini. Tiap pustaka tunduk pada lisensinya
 sendiri. Versi tepat tercatat di `uv.lock`.
+
+## 6. Bahan bacaan aplikasi kuis
+
+- **Berkas:** `Aplikasi Hitung/Keanekaragaman-Hayati.pdf`
+- **Karya:** Yuliani, E.L., Heri, V., Bakara, D.O., Sammy, J., dan Ariesta, D.L. (2023). *Keanekaragaman Hayati – Pengenalan
+  Materi untuk Pengembangan Kurikulum Merdeka dan Muatan Lokal Sekolah Dasar dan Sekolah Menengah Pertama di Kabupaten
+  Kapuas Hulu*. Bogor: CIFOR dan Yayasan Riak Bumi.
+- **DOI:** https://doi.org/10.17528/cifor/008808
+- **Sumber:** https://www.landscapealliance.org/id/pengetahuan/publikasi/8808/
+- **Lisensi:** Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- **Perubahan:** tidak ada. Berkas disertakan apa adanya sebagai bahan bacaan pada sesi baca.
+- Lisensi MIT pada `LICENSE` tidak berlaku untuk berkas ini.

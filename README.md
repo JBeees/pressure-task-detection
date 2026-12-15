@@ -1,8 +1,8 @@
 # Deteksi Real-Time Kondisi Tugas Bertekanan dari IBI Radar MR60BHA2
 
-Kode pendamping skripsi **"Implementasi Deteksi Real-Time Kondisi Tugas Bertekanan Berbasis Inter-Beat Interval dari Radar Gelombang Milimeter MR60BHA2"**
-([ISI: nama penulis, NIM, pembimbing, FILKOM Universitas Brawijaya, tahun]).
-
+Kode pendamping skripsi **"Implementasi Deteksi Real-Time Kondisi Tugas Bertekanan Berbasis Inter-Beat Interval dari Radar Gelombang Milimeter MR60BHA2"** oleh Muhammad Arif Rifki (NIM 235150200111066), Program Studi Teknik Informatika,
+Fakultas Ilmu Komputer, Universitas Brawijaya, 2026.
+Pembimbing: Eko Sakti Pramukantoro, S.Kom., M.Kom., Ph.D.
 Alurnya: model *logistic regression* dilatih pada IBI EKG dataset WESAD dengan validasi
 leave-one-subject-out (LOSO), lalu diuji secara real time pada IBI yang diekstraksi dari data mentah
 radar gelombang milimeter Seeed MR60BHA2 (*collection mode*). Tidak ada sensor referensi pada
@@ -14,7 +14,7 @@ perekaman radar, sehingga hasil radar bersifat **eksploratif** (lima subjek, sat
 | Bagian | Berkas |
 |---|---|
 | Perekaman radar | `run_rec.py` (S2_baseline), `rec_stress.py` (S2_kuis), `rec_common.py`, `run_session.py`, `protocols.py`, `polar_ppg.py` |
-| Aplikasi kuis hitung | `Aplikasi Hitung/` (`server.py`, `index.html`, materi bacaan dan suara) |
+| Aplikasi kuis hitung | `Aplikasi Hitung/` (`server.py`, `index.html`, bahan bacaan, suara jawaban salah) |
 | Ekstraksi fitur dan uji real time | `analyze_radar.py`, `analyze_session.py`, `qc_radar.py`, `live_radar.py` |
 | Pelatihan WESAD | `wesad_hrv_loso.py` |
 | Paket hasil Bab 5 | `live_package.py`, `pembanding_ambang.py`, `xai_package.py`, `analisis_AFG.py` |
@@ -29,7 +29,7 @@ Skrip sengaja diletakkan datar di root karena saling meng-impor dan memuat `lib/
 | Naskah | Folder | Keterangan |
 |---|---|---|
 | R1–R5 | `P04`, `P06`, `P07`, `P08`, `P09` | diuji dengan rekaman yang dialirkan ulang |
-| R6 | `[ISI: mis. P11]` | mode langsung (`--watch`) |
+| R6 | `P11` | mode langsung (`--watch`) |
 | S2–S17 (tanpa S1, S12) | `WESAD/` | 15 subjek WESAD |
 
 Satu subjek memiliki dua sesi: `S2_baseline` (2 menit duduk diam, 20 menit membaca, 1 menit jeda)
@@ -96,7 +96,7 @@ uv run wesad_hrv_loso.py --data-dir WESAD --out-dir processed_wesad \
     --norm calib-s --ctx 10 --windows 180 --step 30 --save-model LogReg
 ```
 Menghasilkan `processed_wesad/features_180s.csv`, tabel kinerja LOSO, dan `model_LogReg_180s.joblib`.
-Model tiga fitur (tanpa rata-rata kausal, Tabel D.8) dibuat dengan `[ISI: perintah, mis. --ctx 0]`.
+Model tiga fitur (tanpa rata-rata kausal, Tabel D.8) dibuat dengan `--ctx ""`.
 
 ### 4. Uji real time pada radar (Subbab 5.2)
 Jalankan pada salinan folder peserta agar keluaran tidak menimpa data asli:
@@ -161,7 +161,11 @@ format folder yang sama (`radar_raw.csv`, `events.csv`, `session_info.json`).
   Pemilik asal, proyek sumber, dan keterangan izin tercantum pada `THIRD_PARTY_NOTICES.md` bagian 3.
   Metode pengolahan radar pada `lib/` dibekukan per 14 Oktober 2026; perubahan satu-satunya oleh penulis
   dicatat di berkas yang sama.
-- **Materi aplikasi kuis** (`Keanekaragaman-Hayati.pdf`, `salah.mpeg`) dibuat oleh penulis.
+- **Materi aplikasi kuis:** `salah.mpeg` dibuat oleh penulis. Bahan bacaan `Keanekaragaman-Hayati.pdf` adalah
+  karya Yuliani, E.L., Heri, V., Bakara, D.O., Sammy, J., dan Ariesta, D.L. (2023), *Keanekaragaman Hayati – Pengenalan
+  Materi untuk Pengembangan Kurikulum Merdeka dan Muatan Lokal Sekolah Dasar dan Sekolah Menengah Pertama di Kabupaten
+  Kapuas Hulu*, CIFOR dan Yayasan Riak Bumi, Bogor, https://doi.org/10.17528/cifor/008808, berlisensi
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Berkas disertakan tanpa perubahan.
 - **Dataset WESAD:** Schmidt dkk. (2018), *Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection*, ICMI.
 - **Kode tulisan penulis:** lisensi MIT, lihat `LICENSE`. Lisensi ini hanya berlaku untuk kode tulisan penulis.
   Kode pihak ketiga (`lib/`, kerangka perekaman, `firmware/`) tunduk pada lisensi dan keterangan izin di
